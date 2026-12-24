@@ -1,0 +1,326 @@
+{
+  "schemaVersion": "1",
+  "name": "@nuxt-layers/integrations",
+  "version": "0.0.0",
+  "classification": "platform",
+  "status": "target-contract",
+  "provides": [
+    {
+      "capability": "IntegrationsService",
+      "contractVersion": "1",
+      "interfaces": [
+        "adapter-registration",
+        "connection-management",
+        "provider-operation",
+        "callback-intake",
+        "synchronisation",
+        "evidence-delivery"
+      ]
+    }
+  ],
+  "requires": [
+    {
+      "capability": "Database",
+      "contractVersion": "1",
+      "optional": false,
+      "purpose": "Owned PostgreSQL schema through host-supplied pools."
+    },
+    {
+      "capability": "IAMIntegration",
+      "contractVersion": "1",
+      "optional": false,
+      "purpose": "Trusted caller and scoped access decisions.",
+      "interfaces": [
+        "caller-resolution",
+        "access-decision-port"
+      ]
+    },
+    {
+      "capability": "Clock",
+      "contractVersion": "^1",
+      "optional": false,
+      "purpose": "Trusted time for deadlines, grants, leases and retention.",
+      "interfaces": [
+        "current-time"
+      ]
+    },
+    {
+      "capability": "UUIDGenerator",
+      "contractVersion": "^1",
+      "optional": false,
+      "purpose": "Stable opaque identifiers.",
+      "interfaces": [
+        "generate-uuid"
+      ]
+    },
+    {
+      "capability": "ErrorNormalisation",
+      "contractVersion": "^1",
+      "optional": false,
+      "purpose": "Safe canonical errors.",
+      "interfaces": [
+        "normalise-error"
+      ]
+    },
+    {
+      "capability": "Cryptographic",
+      "contractVersion": "^1",
+      "optional": false,
+      "purpose": "Content digests, authenticated encryption and, where a connector requires them, signatures.",
+      "interfaces": [
+        "content-digests",
+        "authenticated-encryption",
+        "digital-signatures"
+      ]
+    },
+    {
+      "capability": "Configuration",
+      "contractVersion": "^2",
+      "optional": false,
+      "purpose": "Setting declaration, effective values and changes.",
+      "interfaces": [
+        "setting-declaration",
+        "effective-settings",
+        "setting-change"
+      ]
+    },
+    {
+      "capability": "Audit",
+      "contractVersion": "^1",
+      "optional": false,
+      "purpose": "Accountable evidence intake.",
+      "interfaces": [
+        "evidence-intake"
+      ]
+    },
+    {
+      "capability": "Privacy",
+      "contractVersion": "^1",
+      "optional": false,
+      "purpose": "Disclosure and retention constraints for live external processing.",
+      "interfaces": [
+        "disclosure-constraint",
+        "retention-coordination"
+      ]
+    },
+    {
+      "capability": "LegalCompliance",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Legal qualification where applicable.",
+      "interfaces": [
+        "qualified-constraint"
+      ]
+    },
+    {
+      "capability": "Policy",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Decisions where a governed policy applies.",
+      "interfaces": [
+        "policy-evaluation"
+      ]
+    },
+    {
+      "capability": "Workflow",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Completed-procedure evidence.",
+      "interfaces": [
+        "procedure-requirement-evidence"
+      ]
+    },
+    {
+      "capability": "Scheduler",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Unattended recurrence and dispatch.",
+      "interfaces": [
+        "schedule-registration"
+      ]
+    },
+    {
+      "capability": "MessageQueue",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Distributed event handoff.",
+      "interfaces": [
+        "message-handoff"
+      ]
+    },
+    {
+      "capability": "Logging",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Redacted diagnostics.",
+      "interfaces": [
+        "diagnostic-intake"
+      ]
+    },
+    {
+      "capability": "Observability",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Technical signals.",
+      "interfaces": [
+        "signal-intake"
+      ]
+    },
+    {
+      "capability": "Reporting",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Consumes the authorised report source.",
+      "interfaces": [
+        "report-source"
+      ]
+    },
+    {
+      "capability": "Search",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Connector descriptor index.",
+      "interfaces": [
+        "index-projection"
+      ]
+    },
+    {
+      "capability": "Caching",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Bounded descriptor and status projections.",
+      "interfaces": [
+        "cache-read"
+      ]
+    }
+  ],
+  "publicExports": [
+    ".",
+    "./core",
+    "./contracts",
+    "./contracts/booking",
+    "./client",
+    "./adapter",
+    "./bindings",
+    "./testing"
+  ],
+  "ports": [
+    {
+      "port": "pool",
+      "optional": false,
+      "purpose": "Runtime database role."
+    },
+    {
+      "port": "migrationPool",
+      "optional": false,
+      "purpose": "Migration database role."
+    },
+    {
+      "port": "resolveCaller",
+      "optional": false,
+      "purpose": "Trusted caller."
+    },
+    {
+      "port": "decide",
+      "optional": false,
+      "purpose": "Access decision."
+    },
+    {
+      "port": "clock",
+      "optional": false,
+      "purpose": "Trusted time."
+    },
+    {
+      "port": "timeAssurance",
+      "optional": false,
+      "purpose": "Qualified time assurance from host infrastructure."
+    },
+    {
+      "port": "cryptography",
+      "optional": false,
+      "purpose": "Cryptographic context, policy, authority and keys."
+    },
+    {
+      "port": "configuration",
+      "optional": false,
+      "purpose": "Settings."
+    },
+    {
+      "port": "audit",
+      "optional": false,
+      "purpose": "Accountable evidence."
+    },
+    {
+      "port": "vault",
+      "optional": true,
+      "purpose": "Secret custody for connected mode."
+    },
+    {
+      "port": "network",
+      "optional": true,
+      "purpose": "Restricted egress for connected mode."
+    },
+    {
+      "port": "privacy",
+      "optional": true,
+      "purpose": "Required for live processing."
+    },
+    {
+      "port": "legalCompliance",
+      "optional": true,
+      "purpose": "Legal qualification."
+    },
+    {
+      "port": "policy",
+      "optional": true,
+      "purpose": "Governed policy."
+    },
+    {
+      "port": "workflow",
+      "optional": true,
+      "purpose": "Procedure evidence."
+    },
+    {
+      "port": "scheduler",
+      "optional": true,
+      "purpose": "Schedule registration."
+    },
+    {
+      "port": "messageQueue",
+      "optional": true,
+      "purpose": "Event handoff."
+    },
+    {
+      "port": "logging",
+      "optional": true,
+      "purpose": "Diagnostics."
+    },
+    {
+      "port": "observability",
+      "optional": true,
+      "purpose": "Signals."
+    },
+    {
+      "port": "cache",
+      "optional": true,
+      "purpose": "Projections."
+    },
+    {
+      "port": "contributions",
+      "optional": true,
+      "purpose": "Operation definitions, destinations, static adapters and protected reads."
+    },
+    {
+      "port": "adapterTrust",
+      "optional": true,
+      "purpose": "Workload identity for separately deployed connectors."
+    }
+  ],
+  "integration": {
+    "contract": "CONTRACT.md",
+    "composition": "composeIntegrations",
+    "http": "/api/integrations/v1",
+    "client": "useIntegrations",
+    "testing": "@nuxt-layers/integrations/testing"
+  }
+}
