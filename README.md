@@ -10,4 +10,4 @@ A host will extend the layer and compose it in one server call with a PostgreSQL
 
 ## Documents
 
-[Contract](CONTRACT.md), [agent instructions](AGENTS.md), [contributing](CONTRIBUTING.md), [changelog](CHANGELOG.md) and [resources](RESOURCES.md). Declarations: [capability](capability.json), [infrastructure](infrastructure-requirements.json) and [toolchain](toolchain.json).
+[Contract](CONTRACT.md), [agent instructions](AGENTS.md), [contributing](CONTRIBUTING.md), [changelog](CHANGELOG.md), [plan](PLAN.md) and [resources](RESOURCES.md). Declarations: [capability](capability.json), [infrastructure](infrastructure-requirements.json) and [toolchain](toolchain.json).
