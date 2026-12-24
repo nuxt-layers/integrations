@@ -231,6 +231,11 @@
       "purpose": "Trusted time."
     },
     {
+      "port": "timeAssurance",
+      "optional": false,
+      "purpose": "Qualified time assurance from host infrastructure."
+    },
+    {
       "port": "cryptography",
       "optional": false,
       "purpose": "Cryptographic context, policy, authority and keys."
@@ -299,11 +304,6 @@
       "port": "cache",
       "optional": true,
       "purpose": "Projections."
-    },
-    {
-      "port": "search",
-      "optional": true,
-      "purpose": "Descriptor index."
     },
     {
       "port": "contributions",

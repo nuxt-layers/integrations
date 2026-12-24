@@ -23,7 +23,7 @@
     {
       "id": "trusted-time",
       "kind": "trusted-time",
-      "port": "clock",
+      "port": "timeAssurance",
       "contract": "CONTRACT.md",
       "compatibility": "Synchronised UTC time with a reported assurance state and validity bound",
       "optional": false,

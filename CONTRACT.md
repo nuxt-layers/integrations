@@ -60,9 +60,9 @@ export default defineNitroPlugin((nitro) => {
     installationId: host.installationId,
     pool: host.pool('integrations'),
     migrationPool: host.migrationPool('integrations'),
-    resolveCaller: host.resolveCaller,
-    decide: host.decide,
     ...bindProviders(host.providers),
+    timeAssurance: host.timeAssurance,
+    cryptography: host.cryptography('integrations'),
     vault: host.vault('integrations'),
     network: host.egress('integrations'),
     contributions: host.contributions.integrations,
@@ -83,7 +83,7 @@ Integrations imports no other artefact's private code or store. UUID Generator, 
 |---|---|---|---|
 | PostgreSQL 18 (host `pool`) | Yes | Owned schema `integrations`, outbox, work, deduplication | Refuse; report not ready |
 | IAM Integration `caller-resolution`, `access-decision-port` (compatibility 1) | Yes | Trusted caller, scope, assurance and decision | Deny |
-| Clock `^1` | Yes | Deadlines, grants, leases, retention | Untrusted time blocks freshness-dependent dispatch, expiry extension and activation (`clock-untrusted`) |
+| Clock `^1`, with time assurance from the host | Yes | Deadlines, grants, leases, retention | Untrusted time blocks freshness-dependent dispatch, expiry extension and activation (`clock-untrusted`) |
 | UUID Generator `^1`, Error Normalisation `^1`, Cryptographic `^1` | Yes | Identifiers, safe errors, digests, signatures, protected cursors | Refuse dependent work; static generic error if normalisation fails |
 | Configuration `^2` | Yes | Setting declaration, effective values, changes | Refuse affected feature |
 | Audit `^1` | Yes | Accountable evidence | `audit-unavailable`; see [Accountability](#accountability-and-diagnostics) |
@@ -100,31 +100,31 @@ Bindings are chosen so that no required provider call routes back through the sa
 
 ## Settings
 
-Declared to Configuration as `integrationsSettingDeclarations`. Installation values are ceilings; tenant, organisation and personal scopes may only narrow them. The effective revision is read per operation and recorded on the attempt. A restrictive change fences new work immediately. An invalid value refuses the affected feature.
+Declared to Configuration as `integrationsDeclarations.settings`. Keys are the lower-case hyphenated form, which Configuration requires, of the design's setting names. Installation values are ceilings; tenant, organisation and personal scopes may only narrow them. The effective revision is read per operation and recorded on the attempt. A restrictive change fences new work immediately. An invalid value refuses the affected feature.
 
 | Key | Type and default | Scope and bounds | Effect |
 |---|---|---|---|
 | `integrations.enabled` | boolean, `true` | Installation | `false` fences dispatch; reconciliation continues |
-| `integrations.allowedRegions`, `.allowedDataClasses`, `.allowedEgress` | string sets, empty | Installation maximum; scopes narrow | Must be set and approved before live use |
-| `integrations.allowedEnvironments` | set, `['sandbox']` | Installation | `live` needs explicit operator approval |
-| `integrations.providerSelection` | connector version and connection references, absent | Tenant, organisation or personal purpose | Selects the provider; applied in stages |
-| `integrations.maxPending` | integer, 10000 installation, 1000 tenant | 1 to those ceilings | Refuse `capacity-exceeded` |
-| `integrations.maxConcurrent` | integer, 20 installation, 5 tenant, 2 connection | 1 to those ceilings | Fair queueing |
-| `integrations.maxPayloadBytes` | integer, 1048576 | 1 to 1048576 | Refuse `payload-too-large` |
-| `integrations.batchSize` | integer, 100 | 1–100 | Sync page size |
-| `integrations.timeoutSeconds` | integer, 15 | 1–60 | Per provider call |
-| `integrations.deadlineSeconds` | integer, 900 | 1–86400; up to 2592000 where the approved operation schema declares it | Operation deadline |
-| `integrations.retryAttempts` | integer, 8 | 0–8 | Proven-safe retries only |
-| `integrations.healthIntervalSeconds` | integer, 300 | 60–900 | Stale after 900 seconds |
-| `integrations.discoveryIntervalSeconds` | integer, 86400 | 3600–86400 | Registry discovery |
-| `integrations.reconciliationIntervalSeconds` | integer, 60 | 30–300 | Reconciliation scan |
-| `integrations.payloadRetentionDays` | integer, 7 | 0–7, longer only under qualified legal need | Raw valid evidence and payloads |
-| `integrations.metadataRetentionDays` | integer, 90 | 1–90, never below the provider replay window | Attempt and deduplication metadata |
-| `integrations.historyRetentionDays` | integer, 365 | 1–365 | Registry, approval and connection history after retirement |
-| `integrations.highRiskRecencySeconds` | integer, 300 | 1–300 | Fresh assurance for high-risk actions |
-| `integrations.projectionTtlSeconds` | integer, 60 | 0–60 | Descriptor and status cache |
-| `integrations.costLimit` | decimal and currency, absent | Scope, provider and period | Required where policy requires a cap; unknown cost never satisfies it |
-| `integrations.secretBinding`, `.trustBinding` | opaque host reference, absent | Mandatory for the respective authentication or trust mode | Never a secret value |
+| `integrations.allowed-regions`, `.allowed-data-classes`, `.allowed-egress` | string sets, empty | Installation maximum; scopes narrow | Must be set and approved before live use |
+| `integrations.allowed-environments` | set, `['sandbox']` | Installation | `live` needs explicit operator approval |
+| `integrations.provider-selection` | connector version and connection references, absent | Tenant, organisation or personal purpose | Selects the provider; applied in stages |
+| `integrations.max-pending` | integer, 10000 installation, 1000 tenant | 1 to those ceilings | Refuse `capacity-exceeded` |
+| `integrations.max-concurrent` | integer, 20 installation, 5 tenant, 2 connection | 1 to those ceilings | Fair queueing |
+| `integrations.max-payload-bytes` | integer, 1048576 | 1 to 1048576 | Refuse `payload-too-large` |
+| `integrations.batch-size` | integer, 100 | 1–100 | Sync page size |
+| `integrations.timeout-seconds` | integer, 15 | 1–60 | Per provider call |
+| `integrations.deadline-seconds` | integer, 900 | 1–86400; up to 2592000 where the approved operation schema declares it | Operation deadline |
+| `integrations.retry-attempts` | integer, 8 | 0–8 | Proven-safe retries only |
+| `integrations.health-interval-seconds` | integer, 300 | 60–900 | Stale after 900 seconds |
+| `integrations.discovery-interval-seconds` | integer, 86400 | 3600–86400 | Registry discovery |
+| `integrations.reconciliation-interval-seconds` | integer, 60 | 30–300 | Reconciliation scan |
+| `integrations.payload-retention-days` | integer, 7 | 0–7, longer only under qualified legal need | Raw valid evidence and payloads |
+| `integrations.metadata-retention-days` | integer, 90 | 1–90, never below the provider replay window | Attempt and deduplication metadata |
+| `integrations.history-retention-days` | integer, 365 | 1–365 | Registry, approval and connection history after retirement |
+| `integrations.high-risk-recency-seconds` | integer, 300 | 1–300 | Fresh assurance for high-risk actions |
+| `integrations.projection-ttl-seconds` | integer, 60 | 0–60 | Descriptor and status cache |
+| `integrations.cost-limit` | decimal and currency, absent | Scope, provider and period | Required where policy requires a cap; unknown cost never satisfies it |
+| `integrations.secret-binding`, `.trust-binding` | opaque host reference, absent | Mandatory for the respective authentication or trust mode | Never a secret value |
 
 Composition options `http` and `presentation` (both default `false`) are deployment choices, not settings.
 
@@ -154,15 +154,16 @@ export interface IntegrationsOptions<E = unknown> {
   pool: PgPool                        // runtime role, no definition rights
   migrationPool: PgPool               // owner role, used only for migrations
   resolveCaller(event: E): Promise<Caller | null>
-  decide(caller: Caller, action: IntegrationsPermission | string, resource: AccessResource): Promise<AccessDecision>
-  clock: ClockPort
-  cryptography: CryptographyBinding   // Cryptographic 1 context, policy, authority and key provider
+  decide(caller: Caller, action: IntegrationsAction | string, resource: AccessResource): Promise<AccessDecision>
+  clock: ClockPort                    // Clock 1
+  timeAssurance(): Promise<TimeAssurance>   // host time infrastructure; Clock reports none
+  cryptography: CryptographyBinding
   configuration: ConfigurationPort
   audit: AuditPort
   vault?: VaultPort                   // connected mode
   network?: NetworkPort               // connected mode
-  privacy?: ConstraintPort            // live processing
-  legalCompliance?: ConstraintPort
+  privacy?: PrivacyPort               // live processing
+  legalCompliance?: LegalPort
   policy?: PolicyPort
   workflow?: ProcedurePort
   scheduler?: SchedulePort
@@ -170,7 +171,6 @@ export interface IntegrationsOptions<E = unknown> {
   logging?: DiagnosticPort
   observability?: SignalPort
   cache?: CachePort
-  search?: ProjectionPort
   contributions?: Contributions       // trusted, declarative, composition only
   adapterTrust?: AdapterTrustBinding  // workload identity for separately deployed connectors
   http?: boolean
@@ -195,13 +195,13 @@ export interface StaticAdapterRegistration { manifest: ConnectorManifest; adapte
 
 ```ts
 export interface PortCall { deadline: Instant; signal: AbortSignal; correlationId: string }
-export interface ClockPort { now(): Instant; assurance(): Promise<{ status: 'qualified' | 'degraded' | 'unknown'; validUntil: Instant }> }
-export interface ConfigurationPort {
-  declare(declarations: readonly SettingDeclaration[]): Promise<void>
+export interface ClockPort { now(): Instant }
+export interface TimeAssurance { status: 'qualified' | 'degraded' | 'unknown'; validUntil: Instant }
+export interface ConfigurationPort {          // declarations are registered with Configuration at its own composition
   effective(scope: Scope, keys: readonly string[], call: PortCall): Promise<QueryResult<{ values: Readonly<Record<string, unknown>>; revision: string }>>
-  change(c: Context, input: { values: Readonly<Record<string, unknown>>; expectedRevision: string; operationKey: string }, call: PortCall): Promise<CommandResult<{ receipt: Ref }>>
+  requestChange(c: Context, input: { values: Readonly<Record<string, unknown>>; expectedRevision: string; operationKey: string }, call: PortCall): Promise<CommandResult<{ receipt: Ref }>>
 }
-export interface AuditPort { submit(evidence: AccountableEvidence, call: PortCall): Promise<{ status: 'received'; receipt: Ref } | { status: 'refused' | 'unknown' | 'unavailable' }> }
+export interface AuditPort { submit(evidence: AccountableEvidence, call: PortCall): Promise<{ status: 'received'; receipt: Ref } | { status: 'pending' | 'refused' | 'unknown' | 'unavailable' }> }
 export interface VaultPort {
   store(purpose: string, material: Uint8Array, scope: Scope, call: PortCall): Promise<{ handle: string; version: string }>
   use<T>(handle: string, purpose: string, work: (material: Uint8Array) => Promise<T>, call: PortCall): Promise<T>
@@ -213,26 +213,86 @@ export interface NetworkPort {
   request(input: { url: string; method: string; headers: Readonly<Record<string, string>>; body?: Uint8Array | AsyncIterable<Uint8Array>; allowedOrigins: readonly string[]; maxResponseBytes: number }, call: PortCall):
     Promise<{ status: number; headers: Readonly<Record<string, string>>; body: Uint8Array }>
 }
-export interface ConstraintPort {
-  check(input: { scope: Scope; purpose: string; operation: string; dataClasses: readonly string[]; destination: Ref; region: string }, call: PortCall):
-    Promise<QueryResult<{ effect: 'allow' | 'deny' | 'not-applicable'; hold: boolean; retainUntil?: Instant; evidence: Ref }>>
+export interface PrivacyPort {
+  disclosure(input: { scope: Scope; activity: Ref; purpose: string; operation: string; categories: readonly string[]; recipient: Ref; at: Instant }, call: PortCall):
+    Promise<QueryResult<{ effect: 'allow' | 'deny'; evidence: Ref }>>
 }
-export interface PolicyPort { evaluate(input: { scope: Scope; operation: string; facts: OperationRiskFacts }, call: PortCall): Promise<QueryResult<{ outcome: 'permit' | 'refuse' | 'procedure-required'; policyRevision: string }>> }
-export interface ProcedurePort { verify(input: { scope: Scope; operation: string; target: Ref; inputDigest: string; evidence: Ref }, call: PortCall): Promise<QueryResult<{ outcome: 'approved' | 'rejected' | 'pending'; expiresAt: Instant }>> }
+export interface LegalPort {
+  constraints(input: { scope: Scope; subject: Ref; action: Code; resource?: Ref; at: Instant }, call: PortCall):
+    Promise<QueryResult<{ effect: 'allow' | 'deny'; holds: readonly Ref[]; evidence: Ref }>>
+}
+export interface PolicyPort {
+  evaluate(input: { scope: Scope; definitionId: Code; facts: OperationRiskFacts; operation: Ref; operationKey: string; proposalDigest: string }, call: PortCall):
+    Promise<QueryResult<{ outcome: 'permit' | 'refuse' | 'procedure-required'; policyRevision: string; requirements: readonly Ref[] }>>
+}
+export interface ProcedurePort {
+  verify(input: { scope: Scope; evidence: ProcedureEvidence }, call: PortCall): Promise<QueryResult<{ outcome: 'approved' | 'rejected' | 'pending'; validUntil?: Instant }>>
+}
+export interface ProcedureEvidence { case: Ref; expected: CaseBinding }     // CaseBinding is Workflow's published type
 export interface OperationRiskFacts { dataClasses: readonly string[]; external: boolean; reversible: boolean; region: string; cost?: { amount: string; currency: string }; scopeKind: Scope['kind'] }
 export interface SchedulePort { register(tasks: readonly IntegrationsTask[], call: PortCall): Promise<void> }
-export interface HandoffPort { handoff(event: IntegrationsEvent, call: PortCall): Promise<{ status: 'accepted' | 'refused' | 'unknown'; receipt?: Ref }> }
+export interface HandoffPort {
+  handoff(event: IntegrationsEvent, source: OutboxSource, call: PortCall): Promise<{ status: 'accepted' | 'refused' | 'unknown'; receipt?: Ref }>
+}
+export interface OutboxSource { verifyCommitted(eventId: Id): Promise<boolean>; checkpoint(eventId: Id, receipt: Ref): Promise<'confirmed' | 'unknown'> }
 export interface DiagnosticPort { emit(record: Diagnostic): void }
 export interface SignalPort { record(name: string, value: number, labels: Readonly<Record<string, string>>): void }
-export interface CachePort { read(key: string): Promise<unknown>; write(key: string, value: unknown, ttlSeconds: number): Promise<void>; invalidate(prefix: string): Promise<void> }
-export interface ProjectionPort { publish(input: { resource: Ref; label: string; status: string; revision: string; deleted: boolean }, call: PortCall): Promise<void> }
+export interface CachePort { read(scope: Scope, key: string): Promise<unknown>; write(scope: Scope, key: string, value: unknown, ttlSeconds: number): Promise<void>; invalidate(scope: Scope): Promise<void> }
 export interface AccountableEvidence { code: string; eventId: string; actor: Ref; scope: Scope; resource: Ref; occurredAt: Instant; policyRevision?: string; phase: 'intent' | 'result'; outcome: string; correlationId: string }
 export interface Diagnostic { code: string; severity: 'info' | 'warning' | 'error' | 'critical'; at: Instant; correlationId?: string; operation?: string; connectorVersionId?: string; outcome: string; latencyMs?: number; retryCount?: number }
 ```
 
-`CryptographyBinding` and `AdapterTrustBinding` are imported types: the former is the `context`, `policy`, `authority` and key provider members of a Cryptographic 1 request; the latter is `{ identity: string; mutualTls: { certificateHandle: string; trustedIssuers: readonly string[] } }`. `SettingDeclaration` is Configuration's published declaration type.
+`CryptographyBinding` supplies what Cryptographic 1 requires from a caller: `{ policy, authority, provider, ownership, profiles: { digest, encryption, signature? } }`, using Cryptographic's published `Policy`, `Authority`, `KeyProvider`, ownership and profile types; Integrations builds each request context. `AdapterTrustBinding` is `{ identity: string; mutualTls: { certificateHandle: string; trustedIssuers: readonly string[] } }`.
 
-`bindProviders({ clock, configuration, audit, privacy?, legalCompliance?, policy?, workflow?, scheduler?, messageQueue?, logging?, observability?, cache?, search? })` takes each provider's composed published service and returns the matching ports. Integrations owns every mapping; a host writes no adapter. A provider whose published interface cannot satisfy a port is not eligible for that mode.
+### Provider bindings
+
+```ts
+export function bindProviders(providers: {
+  iam: SharedIAM<unknown>                                  // IAM Integration
+  workload(scope: Scope, purpose: Code, correlationId: Id): unknown   // trusted server context for provider calls
+  clock: { now(): Instant }
+  configuration: { resolveQualifiedScopeSnapshot: typeof resolveQualifiedScopeSnapshot; getConfigurationChanges: typeof getConfigurationChanges }
+  audit: Audit<unknown>
+  privacy?: PrivacyService<unknown>; legalCompliance?: LegalCompliance<unknown>
+  policy?: PolicyService<unknown>; workflow?: WorkflowService<unknown>; scheduler?: SchedulerService
+  messageQueue?: MqService<unknown>
+  logging?: { service: LoggingService; retention: PolicyReference; disclosure: PolicyReference; preservation: PolicyReference }
+  observability?: Recorder; cache?: CachingService
+}): Pick<IntegrationsOptions, 'resolveCaller' | 'decide' | 'clock' | 'configuration' | 'audit' | 'privacy' | 'legalCompliance'
+  | 'policy' | 'workflow' | 'scheduler' | 'messageQueue' | 'logging' | 'observability' | 'cache'>
+export const integrationsDeclarations: {
+  settings: readonly ConfigurationSettingDeclaration[]     // Configuration composition `catalogue`
+  permissions: readonly PermissionDefinition[]             // Authorisation registration
+  audit: readonly AuditEventDefinition[]
+  policies: readonly Definition[]                          // Policy registration
+  diagnostics: readonly DiagnosticDefinition[]
+  instruments: readonly InstrumentDefinition[]
+  cacheNamespaces: readonly NamespaceDeclaration[]
+}
+export function integrationsReportSource(runtime: IntegrationsRuntime): ReportSource                 // Reporting
+export function integrationsSearchSource(runtime: IntegrationsRuntime): SearchSourceProvider         // Search
+```
+
+Each provider type above is the provider's own published type. Integrations owns every mapping; a host writes no adapter. The host passes `integrationsDeclarations` to each provider when composing it, composes providers, then Integrations, then gives the search and report sources to their consumers.
+
+| Port | Published provider operation | Mapping |
+|---|---|---|
+| `resolveCaller`, `decide` | IAM Integration `resolveCaller`, `decide` | `service` becomes `workload`; a guest is refused; a missing level is `none`; actions use the canonical names in *Permissions* |
+| `clock` | Clock `now` | Time assurance comes from the host, not from Clock |
+| `configuration` | Configuration qualified scope snapshot; `getConfigurationChanges().request` | Installation is `platform`; organisation and personal owners are `group`. A change is a governed request and normally answers `pending` |
+| `audit` | Audit `submit` | `accepted` is `received`; `rejected` is `refused`; `uncertain` is `unknown`. Actor and scope come from Audit's producer resolution of the workload |
+| `privacy` | Privacy `resolveDisclosure` | `allow` only when `allowed` and every category is allowed; `restricted`, `consent-required` and `denied` are `deny`; `unknown` stays unknown |
+| `privacyCustodian` (inbound) | Privacy retention instructions and holds | Privacy instructs; Integrations returns receipts |
+| `legalCompliance` | Legal Compliance `getQualifiedConstraints` | `permitted` and `not-applicable` are `allow`; `restricted` is `deny`; `unknown` stays unknown |
+| `policy` | Policy `evaluatePolicy` | Integrations registers its definitions; a non-`resolved` status refuses; required procedures answer `procedure-required` |
+| `workflow` | Workflow `getOutcome` | `approved` only for a current outcome whose binding equals `expected` |
+| `scheduler` | Scheduler `registerContribution` | Each task becomes a source task under the workload context |
+| `messageQueue` | Message Queue `handoff` | The claim references the event's resource; `accepted` and `duplicate` are `accepted` |
+| `logging` | Logging `submit` | Host supplies the three policy references |
+| `observability` | Observability recorder for source `integrations` | Registered instruments only |
+| `cache` | Caching namespace `lookup`, `store`, `invalidate` | Scope-partitioned; a failure is a miss |
+
+A provider whose published interface cannot satisfy its row is not eligible for that mode, and the affected operations refuse. One limit is known: IAM Integration's shared resource shape requires a tenant and an owning group, so installation-scoped actions (source management, connector trust, settings) need an installation-capable decision from IAM Integration and are denied until it offers one.
 
 ### Composed runtime
 
@@ -258,12 +318,18 @@ export interface IntegrationsRuntime {
     retain(c: Context, input: { instruction: Ref; hold: boolean; until?: Instant }, cmd: Command): Promise<CommandResult<{ receipt: Ref }>>
   }
   reportSource: ReportSourceReader
+  descriptorSource: DescriptorSourceReader
   ready(): Promise<{ state: 'ready' | 'degraded' | 'unavailable'; features: Readonly<Record<string, 'ready' | 'unavailable'>>; reasons: readonly string[] }>
   migrate(): Promise<void>            // append-only migrations; never an endpoint
   shutdown(): Promise<void>           // stop admission, fence, drain or mark unknown, flush, release
 }
 export interface IntegrationsTask { name: `integrations.${string}`; every: number; run(signal: AbortSignal): Promise<void> } // milliseconds
 export interface ReportSourceReader { query(c: Context, input: { measure: ReportMeasure; from: Instant; to: Instant; groupBy?: readonly string[]; cursor?: string }): Promise<QueryResult<Page<{ group: Readonly<Record<string, string>>; value: string; currency?: string; classification: 'known' | 'unknown' | 'missing' }>>> }
+export interface DescriptorSourceReader {
+  snapshot(c: Context, input: { cursor?: string }): Promise<QueryResult<Page<Descriptor>>>
+  changes(c: Context, input: { after: string }): Promise<QueryResult<Page<Descriptor>>>
+}
+export interface Descriptor { resource: Ref; label: string; status: string; revision: string; deleted: boolean }
 export type ReportMeasure = 'versions' | 'readiness' | 'grant-expiry' | 'attempts' | 'latency' | 'quota' | 'usage-cost' | 'sync-lag' | 'unresolved-items' | 'backlog-age' | 'delivery-lag'
 ```
 
@@ -460,6 +526,7 @@ export interface PermittedAction { action: Code; allowed: boolean; prerequisites
 export interface EnablementDeclaration {
   connector: Ref; scope: Scope; purpose: Code; operations: readonly Code[]; dataClasses: readonly Code[]
   region: Code; remoteAccountClass: Code; restrictions?: readonly Code[]; approval: Ref
+  processingActivity?: Ref            // Privacy activity; required for live processing
 }
 export interface EnablementView extends Versioned, EnablementDeclaration { status: 'enabled' | 'disabled' | 'suspended' }
 export interface RolloutRequest { from: Ref; to: Ref; scope?: Scope; approval: Ref; outstandingWork: 'pin' | 'drain' | 'reconcile' }
@@ -504,7 +571,7 @@ export interface OperationIntent {
   target: Ref                          // the domain resource and its revision
   mapping?: Ref; mappingRevision?: string
   payload: Readonly<Record<string, unknown>>   // validated against the registered request schema
-  procedure?: Ref; deadline: Instant
+  procedure?: ProcedureEvidence; deadline: Instant
 }
 export type AttemptState = 'queued' | 'dispatching' | 'submitted' | 'remote-confirmed' | 'remote-rejected' | 'not-submitted' | 'outcome-unknown'
 export interface OperationResult {
@@ -1023,7 +1090,7 @@ The domain consumer implements `Destination` through its own intake operation; i
 
 ## Permissions
 
-Integrations asks `decide` for these keys, prefixed `integrations.`; IAM owns their registration, roles and grants. Every read permission also protects fields and existence.
+Permissions have these design names, prefixed `integrations.`; IAM owns their registration, roles and grants. Every read permission also protects fields and existence.
 
 ```ts
 export type IntegrationsPermission = `integrations.${
@@ -1031,6 +1098,19 @@ export type IntegrationsPermission = `integrations.${
   | 'mapping.view' | 'mapping.manage' | 'integration.use' | 'attempt.view' | 'attempt.manage'
   | 'sync.view' | 'sync.manage' | 'evidence.receive' | 'metadata.manage' | 'metadata.export'
   | 'operations.view' | 'operations.manage' | 'report.view' | 'settings.view' | 'settings.manage'}`
+```
+
+Authorisation registers `resource:action` names, so `decide` is asked for exactly these, one for each design name above:
+
+```ts
+export type IntegrationsAction =
+  | 'integrations.source:manage' | 'integrations.plugin:trust' | 'integrations.plugin:discover'
+  | 'integrations.plugin:manage' | 'integrations.connection:view' | 'integrations.connection:manage'
+  | 'integrations.mapping:view' | 'integrations.mapping:manage' | 'integrations.integration:use'
+  | 'integrations.attempt:view' | 'integrations.attempt:manage' | 'integrations.sync:view'
+  | 'integrations.sync:manage' | 'integrations.evidence:receive' | 'integrations.metadata:manage'
+  | 'integrations.metadata:export' | 'integrations.operations:view' | 'integrations.operations:manage'
+  | 'integrations.report:view' | 'integrations.settings:view' | 'integrations.settings:manage'
 ```
 
 | Permission | Risk | Effect | Resource and constraints |
@@ -1058,7 +1138,7 @@ export type IntegrationsPermission = `integrations.${
 
 Typed-only operations need: `registerAdapter`, `plugin.trust` with the trusted installation binding; `registerCallback` and `retireCallback`, `connection.manage` with the authorised domain service; `deliverEvidence` and `acknowledgeEvidence`, `evidence.receive`; `validateCutover` and `recordCutover`, `integration.use` with the domain's cutover authority; `runDueWork`, `receiveAuthorityChange` and `reconcileRecovery`, `operations.manage` with a bound service identity; help and message resources, their audience.
 
-Effective authority is the intersection of the IAM decision, domain intent, installation trust, enablement, connection grant, policy, entitlement where applicable and procedural evidence; a missing, stale or indeterminate input denies. High-risk financial writes, destructive batches, remote account transfer, sensitive exports and credential changes need phishing-resistant authentication no older than `highRiskRecencySeconds`, and independent approval where policy or law requires. Authority is checked again immediately before egress, including for queued work. A service principal acts only for its bound purpose and resources. Direct typed calls, HTTP, adapters, jobs, callbacks, reports and caches apply the same checks.
+Effective authority is the intersection of the IAM decision, domain intent, installation trust, enablement, connection grant, policy, entitlement where applicable and procedural evidence; a missing, stale or indeterminate input denies. High-risk financial writes, destructive batches, remote account transfer, sensitive exports and credential changes need phishing-resistant authentication no older than `integrations.high-risk-recency-seconds`, and independent approval where policy or law requires. Authority is checked again immediately before egress, including for queued work. A service principal acts only for its bound purpose and resources. Direct typed calls, HTTP, adapters, jobs, callbacks, reports and caches apply the same checks.
 
 ## Screens
 
