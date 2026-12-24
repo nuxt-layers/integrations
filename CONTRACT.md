@@ -177,3 +177,37 @@ export namespace ContentSecurityDetectorV1 {
 The source/Content Security supplies a registered exact scoped ProtectedRead contribution, not an arbitrary callback from a browser. Revalidate origin, qualified recipient/region, purpose, exact immutable size/digest, lawful disclosure and grant before material access and again before transfer; no arbitrary URL or raw credentials. Verify complete bytes in bounded isolated temporary custody before any external dispatch; no normal storage. Discard temporary bytes within grant deadline even on failure, recording qualified disposition and independently reconciling uncertainty. No raw content or raw provider response in durable attempt/evidence/log; minimise observation to declared safe category and coverage tokens, finite calibrated score only when authorised. Capability must positively establish required profile, mapping, limits and deletion operation; no unregistered payload or capability inference.
 
 Map capability to getOperationCapabilities; submit binds stable operationKey, resource/material, qualification, exact schema/mapping and check, recipient and disclosure evidence; commit intent before dispatch. A verified confirmed attempt requires authenticated provider observation/receipt, complete matching evidence plus current qualified connection; a technical observation is not a verdict. Pending not confirmed; refused only verified no effect, unknown if uncertain. Reconcile by original attempt/key through getAttempt/getReceipt/reconcileAttempt and authenticated callback/read-back. Same key exact fingerprint returns same effect; conflicting request refused. Deletion is separately registered provider operation with current instruction and original attempt/receipt binding; stable independent key, confirmed only verified actual remote disposition, never infer from local release or expiry. Revocation fences new transfers, cannot recall prior transfer. Provider unqualified or unsupported means required external coverage unavailable; no weaker fallback. Content Security maps qualified evidence to its own check findings and independently checks applicability.
+
+## Domain evidence delivery facet (compatibility 1, additive target)
+
+The server-only composed Integrations provider delivers scoped external evidence to the domain owner bound as its recipient, and records that owner's disposition. It publishes the approved design's `deliverEvidence` and `acknowledgeEvidence` typed service ports for any authorised domain consumer; it adds no browser route or generic payload relay, and leaves the facets above unchanged. This is a target contract, not an implementation or operational acceptance.
+
+~~~ts
+export namespace EvidenceDeliveryV1 {
+ export type Id = string
+ export type Instant = string
+ export type Scope = {installationId:Id;kind:'installation'} |
+  {installationId:Id;kind:'tenant';tenantId:Id;organisationId?:Id;groupId?:Id;accountId?:Id}
+ export type Ref = {owner:Id;type:string;id:Id;scope:Scope;revision?:Id}
+ export type Context = {scope:Scope;actor:Ref;authority:Ref;purpose:string;correlationId:Id;deadline:Instant}
+ export type Result<T> = {status:'verified';value:T;observedAt:Instant;validUntil:Instant;revision:Id} |
+  {status:'refused'|'unknown'|'unavailable';code:string}
+ export type CommandResult<T> = {status:'committed';value:T;receipt:Ref;revision:Id} |
+  {status:'rejected';code:string} | {status:'pending'|'unknown';operation:Ref;code:string}
+ export type Evidence = {evidence:Ref;connection:Ref;operation:string;schemaVersion:Id;mappingRevision:Id;
+  authority:Ref;remoteRef:string;remoteRevision:string;sourceTime?:Instant;observedAt:Instant;
+  freshnessUntil:Instant;assurance:'provider-asserted'|'verified'|'unknown';
+  data:Readonly<Record<string,unknown>>}
+ export type Disposition = 'accepted'|'rejected'|'conflict'
+ export type DeliveryReceipt = {receipt:Ref;evidence:Ref;disposition:Disposition}
+ export interface Destination {
+  deliverEvidence(c:Context,x:Evidence):Promise<CommandResult<DeliveryReceipt>>
+ }
+ export interface Service {
+  acknowledgeEvidence(c:Context,x:{evidence:Ref;disposition:Disposition;operationKey:Id}):Promise<CommandResult<{receipt:Ref}>>
+  getReceipt(c:Context,x:{receipt:Ref}):Promise<Result<Evidence>>
+ }
+}
+~~~
+
+The domain consumer implements `Destination` through its own intake operation; it never mutates an Integrations store. It publishes the operation schema that `data` must conform to, identified by `operation` and `schemaVersion`; unknown schemas are refused. Delivery and acknowledgement require `evidence.receive` held by the authorised domain service bound to that connection and scope. Verify recipient, origin, schema, authority epoch, observed and source times and remote revision. Acknowledge only after durable consumer processing or a durable refusal or conflict disposition. Replay keeps the original evidence identity; the same identity with different content is a conflict. Provider-asserted or callback evidence alone is not verified fact: read back where the consumer requires it.
