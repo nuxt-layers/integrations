@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "artefact": "integrations",
+  "requirements": [
+    {
+      "id": "application-postgresql",
+      "kind": "postgresql",
+      "port": "pool",
+      "contract": "CONTRACT.md",
+      "compatibility": "PostgreSQL 18; schema integrations owned by Integrations; transactions and row locks; a runtime role without definition rights; owner-local row isolation; encryption in transit and at rest; verified backup and restore",
+      "optional": false,
+      "failureBehavior": "Refuse affected operations, report not ready and report no success."
+    },
+    {
+      "id": "migration-role",
+      "kind": "postgresql",
+      "port": "migrationPool",
+      "contract": "CONTRACT.md",
+      "compatibility": "Owner role on the same database, used only for append-only migrations",
+      "optional": false,
+      "failureBehavior": "Stop composition before serving; never migrate with the runtime role."
+    },
+    {
+      "id": "trusted-time",
+      "kind": "trusted-time",
+      "port": "clock",
+      "contract": "CONTRACT.md",
+      "compatibility": "Synchronised UTC time with a reported assurance state and validity bound",
+      "optional": false,
+      "failureBehavior": "Block freshness-dependent dispatch, expiry extension and activation."
+    },
+    {
+      "id": "secret-custody",
+      "kind": "secret-store",
+      "port": "vault",
+      "contract": "CONTRACT.md",
+      "compatibility": "Scoped, versioned storage, use and revocation of provider secrets by opaque handle; no export to the application database",
+      "optional": true,
+      "failureBehavior": "Refuse grant, dispatch and callback verification that need a secret.",
+      "absenceBehavior": "Connected mode is unavailable; registry and status functions work."
+    },
+    {
+      "id": "restricted-egress",
+      "kind": "restricted-egress",
+      "port": "network",
+      "contract": "CONTRACT.md",
+      "compatibility": "HTTPS only to approved origins, with address checks on every connection and redirect and blocked loopback, link-local, private and metadata addresses",
+      "optional": true,
+      "failureBehavior": "Do not dispatch; report dependency-unavailable, or outcome-unknown if the call may have left.",
+      "absenceBehavior": "Connected mode is unavailable."
+    },
+    {
+      "id": "https-ingress",
+      "kind": "https-ingress",
+      "port": "http",
+      "contract": "CONTRACT.md",
+      "compatibility": "TLS termination that preserves raw callback bytes and headers, with size and rate limits",
+      "optional": true,
+      "failureBehavior": "Do not acknowledge callbacks that are not durably accepted.",
+      "absenceBehavior": "No HTTP API, grant return or callbacks; typed composition remains."
+    },
+    {
+      "id": "isolated-adapter-runtime",
+      "kind": "isolated-worker",
+      "port": "adapterTrust",
+      "contract": "CONTRACT.md",
+      "compatibility": "Separate process or container with mutual TLS service identity, restricted egress, no database access and short-lived credentials",
+      "optional": true,
+      "failureBehavior": "Fence the affected connector; treat a possibly dispatched call as outcome-unknown.",
+      "absenceBehavior": "Separately deployed connectors stay unusable; static connectors work."
+    },
+    {
+      "id": "key-custody",
+      "kind": "key-custody",
+      "port": "cryptography",
+      "contract": "CONTRACT.md",
+      "compatibility": "Keys for authenticated encryption of cursors and protected payloads and for signature verification, with rotation and restore",
+      "optional": false,
+      "failureBehavior": "Refuse work that needs protected data or signature verification."
+    },
+    {
+      "id": "protected-ephemeral-staging",
+      "kind": "protected-ephemeral-storage",
+      "port": "contributions",
+      "contract": "CONTRACT.md",
+      "compatibility": "Bounded isolated temporary custody for verified protected material, discarded by the grant deadline",
+      "optional": true,
+      "failureBehavior": "Refuse the transfer before external dispatch and record the disposal result.",
+      "absenceBehavior": "Protected material transfer is refused."
+    }
+  ]
+}
