@@ -128,3 +128,52 @@ connection.view, integration.use plus domain action, attempt.view/manage, sync.v
 The consumer implements Destination.deliverEvidence through its own applySourceEvidence operation, not by mutating an Integrations store. Verify bound recipient and origin, exact schema and authority epoch, source/effective/observed times and remote revision. Authenticate delivery and perform authoritative read-back where necessary; callback alone is a hint, no locally fabricated renewal. Acknowledge only after durable source-owned processing or durable refusal/conflict disposition; replay uses original evidence identity, changed content conflicts.
 
 Conformance: verify authorised and denied scope, stale revision/expiry, missing/unknown facts, dependency outage, operation replay and conflicting key (where commands apply), minimised output, and independent mock behaviour. Production availability requires implementation and separate acceptance.
+
+## Content Security external detector facet (compatibility 1, additive target)
+
+The server-only composed Integrations provider exposes this protected-material profile over its existing provider-operation, receipt, reconciliation and registered deletion capabilities. This is a target contract, not a live vendor or existing implementation. Scope and fields below are exact v1 shapes.
+
+~~~ts
+export namespace ContentSecurityDetectorV1 {
+ export type Id = string
+ export type Scope = {installationId:Id;kind:'installation'} |
+  {installationId:Id;kind:'tenant';tenantId:Id;organisationId?:Id;groupId?:Id;accountId?:Id}
+ export type Ref = {owner:Id;type:string;id:Id;scope:Scope;revision?:Id}
+ export type Digest = {algorithm:'sha-256';hex:string}
+ export type Material = {revision:Id;digest:Digest;format:string;bytes:number;language?:string;
+  parts:readonly {id:Id;format:string;digest:Digest;bytes:number}[]}
+ export type Grant = {reference:Ref;expiresAt:string;purpose:string;recipient:Ref;transferConstraints:Ref}
+ export type Context = {scope:Scope;actor:Ref;authority:Ref;purpose:string;correlationId:Id;deadline:string}
+ export type Result<T> = {status:'verified';value:T;observedAt:string;validUntil:string;revision:Id} |
+  {status:'refused'|'unknown'|'unavailable';code:string}
+ export type Capability = {operation:string;schemaVersion:1;mappingRevision:Id;providerVersion:Id;
+  categories:readonly string[];formats:readonly string[];dispositionOperation:string;
+  recipient:Ref;region:string;maxBytes:number;validUntil:string}
+ export type Submit = {connection:Ref;operation:string;schemaVersion:1;mappingRevision:Id;
+  operationKey:Id;resource:Ref;material:Material;grant:Grant;qualification:Ref;
+  checkId:string;checkVersion:Id;purpose:string;disclosureRef:Ref;deadline:string}
+ export type Observation = {checkId:string;checkVersion:Id;providerVersion:Id;observedAt:string;
+  material:Material;classification:'no-match'|'indicator'|'inconclusive'|'unsupported'|'error';
+  categories:readonly string[];coverage:readonly string[];limitations:readonly string[];
+  score?:{value:number;scale:string;calibrationRef:Ref}}
+ export type Attempt = {attempt:Ref;state:'pending'|'confirmed'|'refused'|'unknown';
+  material:Material;operationKey:Id;observation?:Observation;receipt?:Ref}
+ export type Disposition = {state:'confirmed'|'pending'|'unknown';attempt:Ref;
+  operationKey:Id;receipt?:Ref}
+ export interface Service {
+  capabilities(c:Context,connection:Ref):Promise<Result<readonly Capability[]>>
+  submit(c:Context,x:Submit):Promise<Result<Attempt>>
+  reconcile(c:Context,x:{attempt:Ref;operationKey:Id}):Promise<Result<Attempt>>
+  dispose(c:Context,x:{attempt:Ref;instruction:Ref;operationKey:Id}):Promise<Result<Disposition>>
+ }
+ export interface ProtectedRead {
+  open(c:Context,x:{resource:Ref;material:Material;grant:Grant;deadline:string}):
+    Promise<Result<{body:AsyncIterable<Uint8Array>;expiresAt:string}>>
+  release(c:Context,grant:Grant):Promise<Result<{disposition:'confirmed'|'unknown';receipt?:Ref}>>
+ }
+}
+~~~
+
+The source/Content Security supplies a registered exact scoped ProtectedRead contribution, not an arbitrary callback from a browser. Revalidate origin, qualified recipient/region, purpose, exact immutable size/digest, lawful disclosure and grant before material access and again before transfer; no arbitrary URL or raw credentials. Verify complete bytes in bounded isolated temporary custody before any external dispatch; no normal storage. Discard temporary bytes within grant deadline even on failure, recording qualified disposition and independently reconciling uncertainty. No raw content or raw provider response in durable attempt/evidence/log; minimise observation to declared safe category and coverage tokens, finite calibrated score only when authorised. Capability must positively establish required profile, mapping, limits and deletion operation; no unregistered payload or capability inference.
+
+Map capability to getOperationCapabilities; submit binds stable operationKey, resource/material, qualification, exact schema/mapping and check, recipient and disclosure evidence; commit intent before dispatch. A verified confirmed attempt requires authenticated provider observation/receipt, complete matching evidence plus current qualified connection; a technical observation is not a verdict. Pending not confirmed; refused only verified no effect, unknown if uncertain. Reconcile by original attempt/key through getAttempt/getReceipt/reconcileAttempt and authenticated callback/read-back. Same key exact fingerprint returns same effect; conflicting request refused. Deletion is separately registered provider operation with current instruction and original attempt/receipt binding; stable independent key, confirmed only verified actual remote disposition, never infer from local release or expiry. Revocation fences new transfers, cannot recall prior transfer. Provider unqualified or unsupported means required external coverage unavailable; no weaker fallback. Content Security maps qualified evidence to its own check findings and independently checks applicability.
