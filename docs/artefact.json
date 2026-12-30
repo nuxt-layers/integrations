@@ -1,0 +1,264 @@
+{
+  "schemaVersion": 1,
+  "profile": "conceptual",
+  "id": "integrations",
+  "name": "Integrations",
+  "description": "Coordinates provider-neutral external connections, scoped grants, adapter calls, callbacks, checkpoints and technical reconciliation.",
+  "kind": "service",
+  "subtype": "service",
+  "classification": "platform",
+  "ownership": "technical",
+  "designRecord": "docs/services/integrations/services-record.md",
+  "provides": [
+    {
+      "id": "adapter-registration",
+      "type": "service",
+      "description": "adapter registration within the stated ownership boundary."
+    },
+    {
+      "id": "connection-management",
+      "type": "service",
+      "description": "connection management within the stated ownership boundary."
+    },
+    {
+      "id": "provider-operation",
+      "type": "service",
+      "description": "provider operation within the stated ownership boundary."
+    },
+    {
+      "id": "callback-intake",
+      "type": "service",
+      "description": "callback intake within the stated ownership boundary."
+    },
+    {
+      "id": "synchronisation",
+      "type": "service",
+      "description": "synchronisation within the stated ownership boundary."
+    },
+    {
+      "id": "evidence-delivery",
+      "type": "service",
+      "description": "evidence delivery within the stated ownership boundary."
+    }
+  ],
+  "requires": [
+    {
+      "id": "iam-integration",
+      "interface": "caller-resolution",
+      "optional": false,
+      "scope": "Protected operations",
+      "rationale": "Trusted caller, scope and assurance"
+    },
+    {
+      "id": "iam-integration",
+      "interface": "access-decision-port",
+      "optional": false,
+      "scope": "Protected operations",
+      "rationale": "Independent scoped access decisions"
+    },
+    {
+      "id": "clock",
+      "interface": "current-time",
+      "optional": false,
+      "scope": "Deadlines, grants, leases and retention",
+      "rationale": "Trusted time"
+    },
+    {
+      "id": "random-signature",
+      "interface": "generate-uuid",
+      "optional": false,
+      "scope": "Owned identities",
+      "rationale": "Stable opaque identifiers"
+    },
+    {
+      "id": "error-normalisation",
+      "interface": "normalise-error",
+      "optional": false,
+      "scope": "Public outcomes",
+      "rationale": "Safe canonical errors"
+    },
+    {
+      "id": "cryptographic",
+      "interface": "content-digests",
+      "optional": false,
+      "scope": "Fingerprints, digests and challenges",
+      "rationale": "Approved content digests"
+    },
+    {
+      "id": "cryptographic",
+      "interface": "digital-signatures",
+      "optional": true,
+      "scope": "Signed callbacks and manifests",
+      "rationale": "Approved signature verification",
+      "absenceMode": "Refuse connectors and callbacks that require a signature."
+    },
+    {
+      "id": "cryptographic",
+      "interface": "authenticated-encryption",
+      "optional": false,
+      "scope": "Protected checkpoints and cursors",
+      "rationale": "Approved authenticated encryption"
+    },
+    {
+      "id": "configuration",
+      "interface": "setting-declaration",
+      "optional": false,
+      "scope": "Governed settings",
+      "rationale": "Qualified setting declaration"
+    },
+    {
+      "id": "configuration",
+      "interface": "effective-settings",
+      "optional": false,
+      "scope": "Governed settings",
+      "rationale": "Effective settings and revision"
+    },
+    {
+      "id": "configuration",
+      "interface": "setting-change",
+      "optional": false,
+      "scope": "Governed settings",
+      "rationale": "Authorised setting changes"
+    },
+    {
+      "id": "audit",
+      "interface": "evidence-intake",
+      "optional": false,
+      "scope": "Accountable operations",
+      "rationale": "Independent evidence intake"
+    },
+    {
+      "id": "privacy",
+      "interface": "disclosure-constraint",
+      "optional": false,
+      "scope": "Live external processing",
+      "rationale": "Disclosure constraints before transfer"
+    },
+    {
+      "id": "privacy",
+      "interface": "retention-coordination",
+      "optional": false,
+      "scope": "Live external processing",
+      "rationale": "Retention, restriction and holds"
+    },
+    {
+      "id": "legal-compliance",
+      "interface": "qualified-constraint",
+      "optional": true,
+      "scope": "Where a legal qualification applies",
+      "rationale": "Applicable legal constraints",
+      "absenceMode": "Refuse affected transfers unless non-applicability is established."
+    },
+    {
+      "id": "policy",
+      "interface": "policy-evaluation",
+      "optional": true,
+      "scope": "Where a governed policy applies",
+      "rationale": "Effective policy decision",
+      "absenceMode": "Refuse affected operations; never substitute a local rule."
+    },
+    {
+      "id": "workflow",
+      "interface": "procedure-requirement-evidence",
+      "optional": true,
+      "scope": "Where a procedure is required",
+      "rationale": "Verified procedure completion evidence",
+      "absenceMode": "Refuse affected operations."
+    },
+    {
+      "id": "scheduler",
+      "interface": "schedule-registration",
+      "optional": true,
+      "scope": "Unattended recurrence",
+      "rationale": "Due work registration and dispatch",
+      "absenceMode": "Manual operation; due state remains visible."
+    },
+    {
+      "id": "message-queue",
+      "interface": "message-handoff",
+      "optional": true,
+      "scope": "Distributed event delivery",
+      "rationale": "Durable event handoff",
+      "absenceMode": "Events remain in the outbox; no delivery claim."
+    },
+    {
+      "id": "logging",
+      "interface": "diagnostic-intake",
+      "optional": true,
+      "scope": "Diagnostics",
+      "rationale": "Redacted diagnostics",
+      "absenceMode": "Surface the degraded sink; unrelated work continues."
+    },
+    {
+      "id": "observability",
+      "interface": "signal-intake",
+      "optional": true,
+      "scope": "Telemetry",
+      "rationale": "Technical signals",
+      "absenceMode": "Native health remains."
+    },
+    {
+      "id": "reporting",
+      "interface": "report-source",
+      "optional": true,
+      "scope": "Cross-domain reports",
+      "rationale": "Authorised report source",
+      "absenceMode": "Native queries and exports remain."
+    },
+    {
+      "id": "search",
+      "interface": "index-projection",
+      "optional": true,
+      "scope": "Descriptor discovery",
+      "rationale": "Index projection",
+      "absenceMode": "Native filtered lists remain."
+    },
+    {
+      "id": "caching",
+      "interface": "cache-read",
+      "optional": true,
+      "scope": "Descriptor and status projections",
+      "rationale": "Bounded cache",
+      "absenceMode": "Query the source."
+    }
+  ],
+  "relationships": [
+    {
+      "target": "configuration",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "authentication",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "authorisation",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "scheduler",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "message-queue",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    },
+    {
+      "target": "audit",
+      "type": "information-exchange",
+      "rationale": "Source-owned public cooperation; see canonical record."
+    }
+  ],
+  "governingDecisions": [
+    "ADR-0001",
+    "ADR-0012",
+    "ADR-0016",
+    "ADR-0019"
+  ],
+  "unresolvedRelationships": []
+}
